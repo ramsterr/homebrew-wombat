@@ -1,34 +1,40 @@
 class Wombat < Formula
   desc "A lightweight coding agent for the terminal"
   homepage "https://github.com/ramsterr/Wombat"
-  version "0.2.6"
+  url "https://raw.githubusercontent.com/ramsterr/Wombat/1deaddfaf738eec8e2eeb8b84a987c62ee5e81b7/update.sh"
+  version "0.3.0"
+  sha256 "649c7aeae0cd494b6a12ecd7c48702f53fb33da85a7482f9a01be54d045fe54b"
   license "MIT"
 
-  on_macos do
-    if Hardware::CPU.arm?
-      url "https://github.com/ramsterr/Wombat/releases/download/v0.2.6/wombat_0.2.6_darwin_arm64.tar.gz"
-      sha256 "6cb79cefa74e672c8079da9aeac33db66b1ab9d6a3047f751608453adc1e6e46"
-    else
-      url "https://github.com/ramsterr/Wombat/releases/download/v0.2.6/wombat_0.2.6_darwin_amd64.tar.gz"
-      sha256 "e09d01eee3a55be762277b1ddaf434798ad37cb0914f0c6351e25ec23c61fb00"
-    end
-  end
-
-  on_linux do
-    if Hardware::CPU.arm?
-      url "https://github.com/ramsterr/Wombat/releases/download/v0.2.6/wombat_0.2.6_linux_arm64.tar.gz"
-      sha256 "43b61ef01351061f320d44bec418f48635733a25c875ccdf6f02404c7dbf8cc3"
-    else
-      url "https://github.com/ramsterr/Wombat/releases/download/v0.2.6/wombat_0.2.6_linux_amd64.tar.gz"
-      sha256 "b5939299c552f6e2622ab2c89da5696d166135a57e343ef9e3fd9378a250fd4c"
-    end
-  end
+  depends_on "go" => :build
+  depends_on "node"
 
   def install
-    bin.install "wombat"
+    ENV["WOMBAT_REPO"] = "https://github.com/ramsterr/Wombat.git"
+    ENV["WOMBAT_REF"] = "main"
+    ENV["WOMBAT_SRC"] = buildpath/"src"
+    ENV["WOMBAT_BIN_DIR"] = buildpath/"out/bin"
+    ENV["WOMBAT_HOME"] = buildpath/"out/home"
+    ENV["WOMBAT_SKIP_PATH_CHECK"] = "1"
+    ENV["GOCACHE"] = buildpath/".cache/go-build"
+    ENV["GOMODCACHE"] = buildpath/".cache/go-mod"
+    ENV["GOTELEMETRY"] = "off"
+    ENV["npm_config_cache"] = buildpath/".cache/npm"
+    system "sh", "update.sh"
+    bin.install "out/bin/wombat"
+    (share/"wombat/tui").install "out/home/ui/app.mjs"
+    (share/"wombat/native").install Dir["out/home/native/*"]
+  end
+
+  def caveats
+    <<~EOS
+      Wombat is built from the current main branch when Homebrew installs it,
+      so this formula ships the same opentui frontend as update.sh. Run
+      `brew reinstall wombat` to rebuild from the latest main.
+    EOS
   end
 
   test do
-    assert_match "wombat 0.2.6", shell_output("#{bin}/wombat version")
+    assert_match "wombat ", shell_output("#{bin}/wombat version")
   end
 end
